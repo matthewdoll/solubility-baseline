@@ -1,5 +1,7 @@
 # solubility-baseline
 
+[![tests](https://github.com/matthewdoll/solubility-baseline/actions/workflows/tests.yml/badge.svg)](https://github.com/matthewdoll/solubility-baseline/actions/workflows/tests.yml)
+
 Predicts aqueous solubility from molecular structure on the ESOL dataset, and
 measures how much of that performance survives a scaffold split.
 

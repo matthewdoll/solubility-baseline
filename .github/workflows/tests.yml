@@ -1,0 +1,32 @@
+name: tests
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  pytest:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: astral-sh/setup-uv@v10
+        with:
+          python-version: "3.12"
+          enable-cache: true
+
+      # The suite runs against the real dataset, so the raw file is cached on
+      # the pinned checksum: a change to the recorded digest invalidates it.
+      - uses: actions/cache@v6
+        with:
+          path: data/raw
+          key: esol-${{ hashFiles('src/solubility_baseline/data.py') }}
+
+      - run: uv sync --locked
+
+      # Fetched in its own step so that an unreachable source is reported as
+      # such rather than as a test failure.
+      - name: Download and verify ESOL
+        run: uv run python -c "from solubility_baseline import data; data.download()"
+
+      - run: uv run pytest -q
