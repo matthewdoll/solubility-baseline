@@ -49,7 +49,17 @@ def main() -> None:
         )
         tables[split_name] = evaluate.summarise(scores)
 
+    # Compounds sharing a SMILES cannot be told apart by any graph descriptor,
+    # so their disagreement is a floor on achievable error.
+    spread = df.groupby("smiles")["log_solubility"].agg(["count", "min", "max"])
+    spread = spread[spread["count"] > 1]
+    gaps = spread["max"] - spread["min"]
     print(f"n = {len(y)} compounds, 5-fold CV, seed = {models.SEED}")
+    print(
+        f"{len(gaps)} SMILES strings occur more than once; their measured values differ "
+        f"by {gaps.mean():.2f} log units on average and by {gaps.max():.2f} at most."
+    )
+    print(f"measured log S ranges from {y.min():.2f} to {y.max():.2f}")
     for split_name, table in tables.items():
         print(f"\n--- {split_name} split ---")
         print(table.round(3).to_string())
@@ -60,6 +70,9 @@ def main() -> None:
     )
     penalty["delta"] = penalty["rmse_scaffold"] - penalty["rmse_random"]
     print(penalty.round(3).to_string())
+
+    line = models.logp_baseline().fit(X, y)["line"]
+    print(f"\nlogP baseline fitted on all data: log S = {line.coef_[0]:.3f} logP + {line.intercept_:.3f}")
 
     print("\n--- Random forest error by chemical class, scaffold split ---")
     by_class = analysis.errors_by_class(df["smiles"], y, predictions[("scaffold", "random forest")])
