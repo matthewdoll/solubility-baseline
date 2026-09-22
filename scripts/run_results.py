@@ -104,13 +104,17 @@ def main() -> None:
     fig.tight_layout()
     fig.savefig(RESULTS / "learning_curve.png", dpi=150)
 
-    fig, axes = plt.subplots(1, 2, figsize=(9, 4.2), sharex=True, sharey=True)
+    fig, axes = plt.subplots(1, 2, figsize=(9, 4.6), sharex=True, sharey=True)
+    limits = (-12.5, 2.5)
     for ax, split_name in zip(axes, ["random", "scaffold"]):
         pred = predictions[(split_name, "random forest")]
         ax.scatter(y, pred, s=8, alpha=0.4)
-        ax.plot([-12, 2], [-12, 2], color="black", linewidth=0.8)
-        ax.set_title(f"{split_name} split")
+        ax.plot(limits, limits, color="black", linewidth=0.8)
+        ax.set_title(f"{split_name} split, RMSE {evaluate.rmse(y, pred):.2f}")
         ax.set_xlabel("measured log S")
+        # Equal axes and aspect: on a parity plot an unequal aspect ratio
+        # makes the scatter look tighter about the diagonal than it is.
+        ax.set(xlim=limits, ylim=limits, aspect="equal")
     axes[0].set_ylabel("predicted log S")
     fig.tight_layout()
     fig.savefig(RESULTS / "predicted_vs_measured.png", dpi=150)

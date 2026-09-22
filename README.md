@@ -17,8 +17,8 @@ uv sync
 uv run python scripts/run_results.py
 ```
 
-The script downloads the data on first run, verifies it, and prints every
-table below. Figures are written to `results/`. A second run reproduces the
+The script downloads the data on first run, verifies it, prints every table
+below and regenerates the two figures in `results/`. A second run reproduces the
 numbers exactly: all randomness is controlled by one seed, `SEED = 0` in
 `src/solubility_baseline/models.py`.
 
@@ -162,9 +162,21 @@ of donors and acceptors do not capture. Acyclic hydrocarbons have the lowest
 RMSE but the largest bias, +0.34: the model places them too soluble, at the
 non-polar extreme where these descriptors have least resolution.
 
+![Predicted against measured log solubility, random and scaffold splits](results/predicted_vs_measured.png)
+
+Random forest out-of-fold predictions against measured values, on equal axes.
+The scaffold split spreads the points further from the diagonal, most visibly
+below log S = −6, where the polychlorinated biphenyls and organochlorine
+pesticides sit. The band of points near predicted log S = −7.5 is the forest
+saturating: a tree cannot predict outside the range of its training fold, so
+the least soluble held-out scaffolds are all assigned much the same value.
+
 ### Learning curve
 
-Random forest, mean RMSE over folds. On the scaffold split, whole scaffold
+![Random forest learning curve for both splits](results/learning_curve.png)
+
+Random forest, mean RMSE over folds; error bars are the standard deviation
+over folds. On the scaffold split, whole scaffold
 groups are added rather than individual compounds, so the smallest training
 sets are larger than the nominal fraction.
 
@@ -196,6 +208,10 @@ something more data of the same kind would close.
 - No held-out test set. Every number is a cross-validation score. Model and
   descriptor choices were made with knowledge of the dataset, though not of
   any fold's contents.
+- A random forest cannot extrapolate. Predictions are bounded by the range of
+  the training fold, which is visible in the parity plot as a floor near
+  log S = −7.5 under the scaffold split. Ridge has no such bound, and this is
+  the one respect in which it is the safer model here.
 - Descriptors are 2D. Conformation, crystal packing and melting point enter
   only through graph-based proxies, which is the largest source of
   irreducible error in the lattice term of the General Solubility Equation.
