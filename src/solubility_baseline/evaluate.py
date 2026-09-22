@@ -36,14 +36,23 @@ def score_folds(y: np.ndarray, y_pred: np.ndarray, splits: list[Split]) -> pd.Da
     return pd.DataFrame(rows)
 
 
-def cross_validate(model: BaseEstimator, X: pd.DataFrame, y: np.ndarray, splits: list[Split]) -> pd.DataFrame:
-    """Fit a fresh copy of `model` on each training fold and score it on the matching test fold."""
+def cross_val_predict(model: BaseEstimator, X: pd.DataFrame, y: np.ndarray, splits: list[Split]) -> np.ndarray:
+    """Return one out-of-fold prediction per compound.
+
+    A fresh copy of `model` is fitted on each training fold, so every
+    prediction comes from a model that did not see that compound.
+    """
     y = np.asarray(y)
     y_pred = np.full(len(y), np.nan)
     for train, test in splits:
         fitted = clone(model).fit(X.iloc[train], y[train])
         y_pred[test] = fitted.predict(X.iloc[test])
-    return score_folds(y, y_pred, splits)
+    return y_pred
+
+
+def cross_validate(model: BaseEstimator, X: pd.DataFrame, y: np.ndarray, splits: list[Split]) -> pd.DataFrame:
+    """Fit a fresh copy of `model` on each training fold and score it on the matching test fold."""
+    return score_folds(y, cross_val_predict(model, X, y, splits), splits)
 
 
 def summarise(scores: dict[str, pd.DataFrame]) -> pd.DataFrame:

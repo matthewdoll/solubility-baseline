@@ -15,3 +15,4 @@ wheels/
 
 # Data: raw files are downloaded by the data module, never committed
 data/raw/
+results/
