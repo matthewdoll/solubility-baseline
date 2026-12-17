@@ -28,7 +28,7 @@ def random_splits(n: int, n_folds: int = 5, seed: int = SEED) -> list[Split]:
 
 def score_folds(y: np.ndarray, y_pred: np.ndarray, splits: list[Split]) -> pd.DataFrame:
     """Score a full vector of out-of-fold predictions, one row per fold."""
-    y = np.asarray(y)
+    y, y_pred = np.asarray(y), np.asarray(y_pred)
     rows = [
         {"fold": i, "rmse": rmse(y[test], y_pred[test]), "r2": r2_score(y[test], y_pred[test])}
         for i, (_, test) in enumerate(splits)
@@ -36,7 +36,9 @@ def score_folds(y: np.ndarray, y_pred: np.ndarray, splits: list[Split]) -> pd.Da
     return pd.DataFrame(rows)
 
 
-def cross_val_predict(model: BaseEstimator, X: pd.DataFrame, y: np.ndarray, splits: list[Split]) -> np.ndarray:
+def cross_val_predict(
+    model: BaseEstimator, X: pd.DataFrame, y: np.ndarray, splits: list[Split]
+) -> np.ndarray:
     """Return one out-of-fold prediction per compound.
 
     A fresh copy of `model` is fitted on each training fold, so every
@@ -48,11 +50,6 @@ def cross_val_predict(model: BaseEstimator, X: pd.DataFrame, y: np.ndarray, spli
         fitted = clone(model).fit(X.iloc[train], y[train])
         y_pred[test] = fitted.predict(X.iloc[test])
     return y_pred
-
-
-def cross_validate(model: BaseEstimator, X: pd.DataFrame, y: np.ndarray, splits: list[Split]) -> pd.DataFrame:
-    """Fit a fresh copy of `model` on each training fold and score it on the matching test fold."""
-    return score_folds(y, cross_val_predict(model, X, y, splits), splits)
 
 
 def summarise(scores: dict[str, pd.DataFrame]) -> pd.DataFrame:

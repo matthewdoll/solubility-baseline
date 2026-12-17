@@ -24,21 +24,26 @@ def test_every_index_in_exactly_one_test_fold() -> None:
         assert not set(train) & set(test)
 
 
-def test_cross_validate_recovers_exact_line() -> None:
+def test_out_of_fold_predictions_recover_an_exact_line() -> None:
     X, y = linear_data()
-    scores = evaluate.cross_validate(models.logp_baseline(), X, y, evaluate.random_splits(len(y)))
+    splits = evaluate.random_splits(len(y))
+    pred = evaluate.cross_val_predict(models.logp_baseline(), X, y, splits)
+    scores = evaluate.score_folds(y, pred, splits)
     assert len(scores) == 5
     assert scores["rmse"].max() == pytest.approx(0.0, abs=1e-9)
 
 
-def test_cross_validate_is_deterministic() -> None:
+def test_cross_val_predict_is_deterministic() -> None:
     rng = np.random.default_rng(1)
     X = pd.DataFrame(rng.normal(size=(60, 3)), columns=["a", "b", "c"])
     y = X["a"].to_numpy() + rng.normal(scale=0.1, size=60)
     splits = evaluate.random_splits(len(y))
-    first = evaluate.cross_validate(models.random_forest(n_estimators=20), X, y, splits)
-    second = evaluate.cross_validate(models.random_forest(n_estimators=20), X, y, splits)
-    pd.testing.assert_frame_equal(first, second)
+    first = evaluate.cross_val_predict(models.random_forest(n_estimators=20), X, y, splits)
+    second = evaluate.cross_val_predict(models.random_forest(n_estimators=20), X, y, splits)
+    # Not bit-exact: the forest averages its trees across threads, so the
+    # order of that sum varies and the last bit with it. The seed fixes
+    # everything that changes a prediction by more than rounding.
+    np.testing.assert_allclose(first, second)
 
 
 def test_summarise_reports_mean_and_sd() -> None:

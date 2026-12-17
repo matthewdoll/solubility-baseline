@@ -13,11 +13,19 @@ def test_malformed_smiles_raises_with_position(bad: str) -> None:
         features.featurise(["CCO", bad])
 
 
+def test_canonical_smiles_is_the_same_for_two_spellings() -> None:
+    # Phenobarbital as it appears twice in ESOL, under two names.
+    first = "O=C1NC(=O)NC(=O)C1(CC)c1ccccc1"
+    second = "CCC1(C(=O)NC(=O)NC1=O)c2ccccc2"
+    assert first != second
+    assert features.canonical_smiles(first) == features.canonical_smiles(second)
+    assert features.canonical_smiles("CCO") != features.canonical_smiles("CCCO")
+
+
 def test_featurise_shape_and_columns() -> None:
     X = features.featurise(["CCO", "c1ccccc1"])
     assert X.shape == (2, len(features.DESCRIPTORS))
     assert list(X.columns) == features.DESCRIPTORS
-    assert set(features.ESOL_DESCRIPTORS) <= set(X.columns)
 
 
 def test_known_molecules() -> None:

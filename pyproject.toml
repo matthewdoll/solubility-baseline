@@ -3,6 +3,8 @@ name = "solubility-baseline"
 version = "0.1.0"
 description = "Aqueous solubility prediction on ESOL with baselines, random and scaffold splits"
 readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
 authors = [
     { name = "Matthew Doll", email = "236926566+matthewdoll@users.noreply.github.com" }
 ]

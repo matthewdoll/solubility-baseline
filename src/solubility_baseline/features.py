@@ -1,11 +1,12 @@
 """RDKit descriptors for solubility modelling.
 
-The set follows the General Solubility Equation, log S = 0.5 - 0.01(MP - 25)
-- log P: dissolution costs the lattice energy and gains the solvation energy.
-Melting point cannot be computed from a graph, so the lattice term is
-represented by structural proxies for crystal packing. Descriptors were chosen
-before looking at the target and pruned only for zero variance and pairwise
-correlation above 0.85.
+The set follows the General Solubility Equation,
+log S = 0.5 - 0.01(MP - 25) - log P: dissolution costs the lattice energy and
+gains the solvation energy. Melting point cannot be computed from a graph, so
+the lattice term is represented by structural proxies for crystal packing.
+Descriptors were chosen before looking at the target. None is constant across
+ESOL. Three pairs correlated beyond |r| = 0.85 are kept; scripts/run_results.py
+lists them.
 """
 
 from collections.abc import Sequence
@@ -56,9 +57,6 @@ _GROUPS = [
 RDKIT_DESCRIPTORS = _SOLVATION + _POLARITY + _LATTICE + _GROUPS
 DESCRIPTORS = RDKIT_DESCRIPTORS + ["aromatic_proportion"]
 
-# The four terms of Delaney's published linear model.
-ESOL_DESCRIPTORS = ["MolLogP", "MolWt", "NumRotatableBonds", "aromatic_proportion"]
-
 _RDKIT_FUNCTIONS = dict(Descriptors.descList)
 
 
@@ -73,6 +71,11 @@ def mol_from_smiles(smiles: str) -> Chem.Mol:
     if mol is None or mol.GetNumAtoms() == 0:
         raise ValueError(f"Could not parse SMILES {smiles!r}")
     return mol
+
+
+def canonical_smiles(smiles: str) -> str:
+    """Return RDKit's canonical SMILES, the same string for every way of writing one structure."""
+    return Chem.MolToSmiles(mol_from_smiles(smiles))
 
 
 def aromatic_proportion(mol: Chem.Mol) -> float:
