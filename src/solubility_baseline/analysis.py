@@ -6,17 +6,16 @@ import numpy as np
 import pandas as pd
 from sklearn.base import BaseEstimator, clone
 
-from solubility_baseline.evaluate import Split, cross_val_predict, rmse
+from solubility_baseline.evaluate import Split, rmse
 from solubility_baseline.features import mol_from_smiles
 from solubility_baseline.models import SEED
-from solubility_baseline.splits import murcko_scaffold
+from solubility_baseline.splits import scaffold_groups
 
 HALOGENS = {"F", "Cl", "Br", "I"}
 
-# Ordered: the first matching rule wins, so the classes partition the dataset.
+# The first matching rule wins, so the classes partition the dataset.
 # Halogenated aromatics come first because the polychlorinated biphenyls and
-# organochlorine pesticides dominate the insoluble tail and are the class most
-# likely to behave differently from the rest.
+# organochlorine pesticides dominate the insoluble tail.
 CLASSES = [
     "halogenated aromatic",
     "halogenated aliphatic",
@@ -74,10 +73,13 @@ def errors_by_class(smiles: Sequence[str], y: np.ndarray, y_pred: np.ndarray) ->
             }
         )
     order = {name: i for i, name in enumerate(CLASSES)}
-    return pd.DataFrame(rows).sort_values("chemical_class", key=lambda c: c.map(order)).set_index("chemical_class")
+    table = pd.DataFrame(rows).sort_values("chemical_class", key=lambda c: c.map(order))
+    return table.set_index("chemical_class")
 
 
-def subsample_train(train: np.ndarray, fraction: float, groups: np.ndarray | None, rng: np.random.Generator) -> np.ndarray:
+def subsample_train(
+    train: np.ndarray, fraction: float, groups: np.ndarray | None, rng: np.random.Generator
+) -> np.ndarray:
     """Take a fraction of a training fold.
 
     With `groups`, whole groups are taken so that a learning curve on a
@@ -87,12 +89,12 @@ def subsample_train(train: np.ndarray, fraction: float, groups: np.ndarray | Non
         return train
     if groups is None:
         return rng.choice(train, size=max(1, int(round(fraction * len(train)))), replace=False)
-    unique = rng.permutation(np.unique(groups[train]))
+    train_groups = groups[train]
     target = max(1, int(round(fraction * len(train))))
     taken: list[np.ndarray] = []
     size = 0
-    for g in unique:
-        members = train[groups[train] == g]
+    for g in rng.permutation(np.unique(train_groups)):
+        members = train[train_groups == g]
         taken.append(members)
         size += len(members)
         if size >= target:
@@ -113,6 +115,10 @@ def learning_curve(
     y = np.asarray(y)
     rows = []
     for fraction in fractions:
+        # Reseeded per fraction so that every fraction starts from the same
+        # state. With groups, each training set then contains the one below
+        # it. Without, each size is a fresh draw, so the curve mixes the
+        # effect of added data with that of a different sample.
         rng = np.random.default_rng(seed)
         for i, (train, test) in enumerate(splits):
             subset = subsample_train(train, fraction, groups, rng)
@@ -130,6 +136,7 @@ def learning_curve(
 
 def scaffold_group_ids(smiles: Sequence[str]) -> np.ndarray:
     """Return an integer scaffold group label per compound, for group-wise subsampling."""
-    scaffolds = [murcko_scaffold(s) for s in smiles]
-    codes = {s: i for i, s in enumerate(dict.fromkeys(scaffolds))}
-    return np.array([codes[s] for s in scaffolds])
+    ids = np.empty(len(smiles), dtype=int)
+    for label, members in enumerate(scaffold_groups(smiles).values()):
+        ids[members] = label
+    return ids

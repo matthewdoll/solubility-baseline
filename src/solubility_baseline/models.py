@@ -24,8 +24,7 @@ def mean_baseline() -> BaseEstimator:
 def logp_baseline() -> BaseEstimator:
     """Fit log S as a straight line in Crippen logP alone.
 
-    The General Solubility Equation gives a slope near -1; the fit here is
-    free to differ, which is part of what the comparison shows.
+    The General Solubility Equation gives a slope near -1.
     """
     select_logp = ColumnTransformer([("logp", "passthrough", ["MolLogP"])])
     return Pipeline([("select", select_logp), ("line", LinearRegression())])

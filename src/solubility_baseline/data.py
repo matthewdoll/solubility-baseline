@@ -12,10 +12,10 @@ Source URL: https://ndownloader.figshare.com/files/14790314
 Deposit DOI: 10.1021/ci034243x.s001 (licence CC BY-NC 4.0)
 Accessed: 2026-09-18
 
-The file holds 1,144 compounds, not the 1,128 usually quoted for ESOL. The
-smaller figure is the MoleculeNet derivative, which removed some entries
-without documenting which. Twenty-one SMILES strings occur twice in the
-primary file. Some are one compound under two names, others are
+The file holds 1,144 compounds, not the 1,128 usually quoted for ESOL, which
+is the MoleculeNet derivative. Twenty-seven structures occur twice in the
+primary file, twenty-one of them as identical SMILES strings and six written
+two different ways. Some are one compound under two names, others are
 stereoisomers that a stereochemistry-free SMILES cannot separate. They are
 loaded as they stand; deduplication is a modelling decision and is made
 where the train/test split is made.
@@ -97,7 +97,7 @@ def download(path: Path = DEFAULT_PATH, url: str = SOURCE_URL) -> Path:
 
 
 def load(path: Path = DEFAULT_PATH, fetch: bool = True) -> pd.DataFrame:
-    """Return the ESOL dataset as a dataframe with columns name, log_solubility, esol_prediction, smiles.
+    """Return the dataset as a dataframe: name, log_solubility, esol_prediction, smiles.
 
     Args:
         path: location of the raw CSV.
